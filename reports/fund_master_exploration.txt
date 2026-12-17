@@ -1,0 +1,91 @@
+fund_master shape: 40 rows x 15 columns
+columns: amfi_code, fund_house, scheme_name, category, sub_category, plan, launch_date, benchmark, expense_ratio_pct, exit_load_pct, min_sip_amount, min_lumpsum_amount, fund_manager, risk_category, sebi_category_code
+
+======================================================================
+DISTINCT VALUES
+======================================================================
+
+fund_house: 10 unique
+  Aditya Birla Sun Life MF, Axis Mutual Fund, DSP Mutual Fund, HDFC Mutual Fund, ICICI Prudential MF, Kotak Mahindra MF, Mirae Asset MF, Nippon India MF, SBI Mutual Fund, UTI Mutual Fund
+
+category: 2 unique
+  Debt, Equity
+
+sub_category: 12 unique
+  ELSS, Flexi Cap, Gilt, Index, Index/ETF, Large & Mid Cap, Large Cap, Liquid, Mid Cap, Short Duration, Small Cap, Value
+
+plan: 2 unique
+  Direct, Regular
+
+risk_category: 5 unique
+  High, Low, Moderate, Moderately High, Very High
+
+sebi_category_code: 9 unique
+  DC01, DC02, EC01, EC02, EC03, EC04, EC05, EC06, EI01
+
+======================================================================
+CROSS-TABS
+======================================================================
+
+category x sub_category:
+sub_category  ELSS  Flexi Cap  Gilt  Index  Index/ETF  Large & Mid Cap  Large Cap  Liquid  Mid Cap  Short Duration  Small Cap  Value
+category                                                                                                                            
+Debt             0          0     2      0          0                0          0       3        0               1          0      0
+Equity           1          2     0      1          1                1         14       0        7               0          6      1
+
+fund_house x plan:
+plan                      Direct  Regular
+fund_house                               
+Aditya Birla Sun Life MF       0        3
+Axis Mutual Fund               1        3
+DSP Mutual Fund                0        3
+HDFC Mutual Fund               2        3
+ICICI Prudential MF            1        4
+Kotak Mahindra MF              0        4
+Mirae Asset MF                 0        3
+Nippon India MF                2        3
+SBI Mutual Fund                2        3
+UTI Mutual Fund                0        3
+
+risk_category counts:
+risk_category
+Moderate           16
+High                8
+Very High           6
+Low                 6
+Moderately High     4
+
+======================================================================
+AMFI SCHEME CODE STRUCTURE
+======================================================================
+all codes numeric: True
+code lengths: {6: 40}
+unique codes: 40 of 40 rows
+code range: 100016 - 149324
+
+code ranges per fund house (ranges overlap -> codes are not grouped by house):
+                          min_code  max_code  schemes
+fund_house                                           
+Aditya Birla Sun Life MF    101206    101208        3
+Axis Mutual Fund            119092    119095        4
+DSP Mutual Fund             149322    149324        3
+HDFC Mutual Fund            100016    125498        5
+ICICI Prudential MF         120503    120507        5
+Kotak Mahindra MF           120841    120844        4
+Mirae Asset MF              148567    148569        3
+Nippon India MF             118632    118636        5
+SBI Mutual Fund             119120    119599        5
+UTI Mutual Fund             102885    102887        3
+
+schemes with both a Regular and a Direct variant: 3; variants with consecutive codes (gap=1): 2
+example pairs (base scheme -> [regular, direct]):
+  HDFC Top 100 Fund: ['100016', '125497']
+  SBI Bluechip Fund: ['119551', '119552']
+  SBI Small Cap Fund: ['119598', '119599']
+
+Interpretation:
+  AMFI assigns each scheme a unique numeric code (here 6 digits). The code
+  is an identifier, not an encoded description: it does not contain the fund
+  house, category or risk grade. Codes are allocated as schemes are registered,
+  so a Regular and its matching Direct plan are often (but not always)
+  consecutive numbers. Always join datasets on this code, never on the name.

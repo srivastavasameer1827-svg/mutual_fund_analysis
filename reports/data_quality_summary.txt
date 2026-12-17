@@ -1,0 +1,50 @@
+========================================================================
+DATA QUALITY SUMMARY - Day 1
+========================================================================
+
+1. AMFI CODE VALIDATION: fund_master -> nav_history
+------------------------------------------------------------------------
+fund_master codes: 40 unique
+nav_history codes: 40 unique
+fund_master codes found in nav_history: 40/40
+missing from nav_history: none
+nav_history codes not in fund_master: none
+VERDICT: PASS - every fund_master code has NAV history
+
+2. NAV HISTORY INTEGRITY
+------------------------------------------------------------------------
+total NAV rows: 46,000
+rows per code: min 1,150, max 1,150, mean 1,150
+unparseable dates: 0
+date range: 2022-01-03 to 2026-05-29
+duplicate (amfi_code, date) pairs: 0
+missing NAV values: 0
+non-positive NAV values: 0
+
+3. AMFI CODE COVERAGE IN OTHER FILES
+------------------------------------------------------------------------
+07_scheme_performance.csv: 40 unique codes, 40 in fund_master, 0 unknown -> []
+08_investor_transactions.csv: 40 unique codes, 40 in fund_master, 0 unknown -> []
+09_portfolio_holdings.csv: 34 unique codes, 34 in fund_master, 0 unknown -> []
+live_nav_all_schemes.csv: 6 unique codes, 6 in fund_master, 0 unknown -> []
+
+4. KNOWN ISSUES FROM PHASES 3-5
+------------------------------------------------------------------------
+- monthly_sip_inflows.yoy_growth_pct: 12/48 values missing (first year, expected).
+- fund_master.min_sip_amount and portfolio_holdings.portfolio_date are constant.
+- date/period columns load as text and need conversion before time-series work.
+- provided CSVs appear to be sample data: their AMFI codes do not match the
+  schemes returned by the live mfapi.in API for the same codes.
+
+5. LIVE API CODE LABEL CHECK (as fetched in Phases 4-5)
+------------------------------------------------------------------------
+code     fund_master scheme                                   mfapi.in scheme
+125497   HDFC Top 100 Fund - Direct Plan - Growth             SBI SMALL CAP FUND - Direct Plan - Growth
+119551   SBI Bluechip Fund - Regular Plan - Growth            Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment
+120503   ICICI Pru Bluechip Fund - Regular - Growth           Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option
+118632   Nippon India Large Cap Fund - Regular - Growth       Nippon India Large Cap Fund - Direct Plan - Growth Option
+119092   Axis Bluechip Fund - Regular - Growth                HDFC Money Market Fund - Direct Plan - Growth Option
+120841   Kotak Bluechip Fund - Regular - Growth               Quant Mid Cap Fund - Direct Plan - Growth Option
+
+Only 118632 broadly agrees (plan differs); the other five codes resolve to
+different schemes on the live API. Files were kept as fetched, per instruction.
