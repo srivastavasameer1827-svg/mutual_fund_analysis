@@ -1,32 +1,19 @@
--- =============================================================================
--- bluestock_mf.db - SQLite star schema
--- Day 2 deliverable.  2 dimensions + 5 fact tables.
--- Grain of each fact table is documented inline.
--- =============================================================================
+-- Day 2 - SQLite star schema for the mutual fund analysis project.
+-- Grain: dim_fund = one AMFI scheme, dim_date = one calendar date.
+-- Facts keep the cleaned CSV column names so row counts can be verified
+-- directly against data/processed/*.csv.
+-- Month-grain facts use 'YYYY-MM' as their period key (no daily FK).
 
-PRAGMA foreign_keys = ON;
+-- ============================ DIMENSIONS ============================
 
-DROP TABLE IF EXISTS fact_aum;
-DROP TABLE IF EXISTS fact_performance;
-DROP TABLE IF EXISTS fact_transactions;
-DROP TABLE IF EXISTS fact_nav;
-DROP TABLE IF EXISTS dim_date;
-DROP TABLE IF EXISTS dim_fund;
-
--- -----------------------------------------------------------------------------
--- DIMENSION: dim_fund
--- One row per mutual-fund scheme (natural key = AMFI code).
--- Source: data/processed/01_fund_master.csv
--- -----------------------------------------------------------------------------
 CREATE TABLE dim_fund (
-    fund_key            INTEGER PRIMARY KEY AUTOINCREMENT,  -- surrogate key
-    amfi_code           INTEGER NOT NULL UNIQUE,            -- natural / business key
-    fund_house          TEXT NOT NULL,
-    scheme_name         TEXT NOT NULL,
+    amfi_code           INTEGER PRIMARY KEY,
+    fund_house          TEXT,
+    scheme_name         TEXT,
     category            TEXT,
     sub_category        TEXT,
-    plan                TEXT,                               -- Regular / Direct
-    launch_date         TEXT,                               -- ISO YYYY-MM-DD
+    plan                TEXT,
+    launch_date         TEXT,
     benchmark           TEXT,
     expense_ratio_pct   REAL,
     exit_load_pct       REAL,
@@ -37,78 +24,52 @@ CREATE TABLE dim_fund (
     sebi_category_code  TEXT
 );
 
--- -----------------------------------------------------------------------------
--- DIMENSION: dim_date
--- One row per calendar day referenced by any fact (conformed date dimension).
--- date_key = YYYYMMDD integer, e.g. 20240115.
--- Derived from the cleaned date columns of the source datasets.
--- -----------------------------------------------------------------------------
 CREATE TABLE dim_date (
-    date_key    INTEGER PRIMARY KEY,       -- YYYYMMDD
-    full_date   TEXT NOT NULL UNIQUE,      -- ISO YYYY-MM-DD
-    year        INTEGER NOT NULL,
-    quarter     INTEGER NOT NULL,          -- 1..4
-    month       INTEGER NOT NULL,          -- 1..12
-    month_name  TEXT NOT NULL,
-    day         INTEGER NOT NULL,
-    day_of_week INTEGER NOT NULL,          -- 0 = Monday .. 6 = Sunday
-    day_name    TEXT NOT NULL,
-    is_weekend  INTEGER NOT NULL,          -- 0/1
-    year_month  TEXT NOT NULL              -- YYYY-MM, useful for monthly grouping
+    date        TEXT PRIMARY KEY,          -- YYYY-MM-DD
+    year        INTEGER,
+    month       TEXT,                      -- YYYY-MM
+    month_name  TEXT,
+    day         INTEGER,
+    quarter     INTEGER,
+    day_of_week TEXT,
+    is_weekend  INTEGER
 );
 
--- -----------------------------------------------------------------------------
--- FACT: fact_nav
--- Grain: one row per fund per date (daily NAV observation).
--- Source: data/processed/02_nav_history.csv
--- -----------------------------------------------------------------------------
+-- ============================== FACTS ===============================
+
 CREATE TABLE fact_nav (
-    nav_id     INTEGER PRIMARY KEY AUTOINCREMENT,
-    fund_key   INTEGER NOT NULL,
-    date_key   INTEGER NOT NULL,
-    nav        REAL NOT NULL CHECK (nav > 0),
-    FOREIGN KEY (fund_key) REFERENCES dim_fund(fund_key),
-    FOREIGN KEY (date_key) REFERENCES dim_date(date_key),
-    UNIQUE (fund_key, date_key)
+    amfi_code        INTEGER NOT NULL,
+    date             TEXT    NOT NULL,
+    nav              REAL,
+    nav_imputed_flag INTEGER DEFAULT 0,   -- 1 = value was forward-filled
+    nav_invalid_flag INTEGER DEFAULT 0,   -- 1 = NAV missing or <= 0 after fill
+    PRIMARY KEY (amfi_code, date),
+    FOREIGN KEY (amfi_code) REFERENCES dim_fund(amfi_code),
+    FOREIGN KEY (date)      REFERENCES dim_date(date)
 );
 
--- -----------------------------------------------------------------------------
--- FACT: fact_transactions
--- Grain: one row per investor transaction.
--- Source: data/processed/08_investor_transactions.csv
--- -----------------------------------------------------------------------------
 CREATE TABLE fact_transactions (
-    transaction_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    fund_key             INTEGER NOT NULL,
-    date_key             INTEGER NOT NULL,
-    investor_id          TEXT NOT NULL,
-    transaction_type     TEXT NOT NULL
-                         CHECK (transaction_type IN ('SIP', 'Lumpsum', 'Redemption', 'Unknown')),
-    amount_inr           REAL NOT NULL CHECK (amount_inr > 0),
-    state                TEXT,
-    city                 TEXT,
-    city_tier            TEXT,
-    age_group            TEXT,
-    gender               TEXT,
-    annual_income_lakh   REAL,
-    payment_mode         TEXT,
-    kyc_status           TEXT
-                         CHECK (kyc_status IN
-                                ('Verified', 'Pending', 'Not Verified', 'Rejected', 'Unknown')),
-    FOREIGN KEY (fund_key) REFERENCES dim_fund(fund_key),
-    FOREIGN KEY (date_key) REFERENCES dim_date(date_key)
+    transaction_id      INTEGER PRIMARY KEY,  -- surrogate key
+    investor_id         TEXT,
+    transaction_date    TEXT,
+    amfi_code           INTEGER,
+    transaction_type    TEXT,                 -- SIP | Lumpsum | Redemption
+    amount_inr          REAL,
+    state               TEXT,
+    city                TEXT,
+    city_tier           TEXT,
+    age_group           TEXT,
+    gender              TEXT,
+    annual_income_lakh  REAL,
+    payment_mode        TEXT,
+    kyc_status          TEXT,                 -- Verified | Pending
+    quality_flags       TEXT,
+    FOREIGN KEY (amfi_code)        REFERENCES dim_fund(amfi_code),
+    FOREIGN KEY (transaction_date) REFERENCES dim_date(date)
 );
 
--- -----------------------------------------------------------------------------
--- FACT: fact_performance
--- Grain: one row per fund per performance snapshot (source contains one row per
--- fund; snapshot_date_key is the latest NAV date used as the as-of date).
--- Source: data/processed/07_scheme_performance.csv
--- -----------------------------------------------------------------------------
 CREATE TABLE fact_performance (
-    performance_id     INTEGER PRIMARY KEY AUTOINCREMENT,
-    fund_key           INTEGER NOT NULL,
-    snapshot_date_key  INTEGER NOT NULL,
+    amfi_code          INTEGER PRIMARY KEY,
     scheme_name        TEXT,
     fund_house         TEXT,
     category           TEXT,
@@ -123,27 +84,73 @@ CREATE TABLE fact_performance (
     sortino_ratio      REAL,
     std_dev_ann_pct    REAL,
     max_drawdown_pct   REAL,
-    aum_crore          INTEGER,
+    aum_crore          REAL,
     expense_ratio_pct  REAL,
     morningstar_rating INTEGER,
     risk_grade         TEXT,
-    FOREIGN KEY (fund_key) REFERENCES dim_fund(fund_key),
-    FOREIGN KEY (snapshot_date_key) REFERENCES dim_date(date_key),
-    UNIQUE (fund_key, snapshot_date_key)
+    quality_flags      TEXT,
+    FOREIGN KEY (amfi_code) REFERENCES dim_fund(amfi_code)
 );
 
--- -----------------------------------------------------------------------------
--- FACT: fact_aum
--- Grain: one row per fund house per reporting date (half-yearly / quarter-end).
--- Source: data/processed/03_aum_by_fund_house.csv
--- -----------------------------------------------------------------------------
 CREATE TABLE fact_aum (
-    aum_id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    date_key         INTEGER NOT NULL,
-    fund_house       TEXT NOT NULL,
-    aum_lakh_crore   REAL,
-    aum_crore        INTEGER,
-    num_schemes      INTEGER,
-    FOREIGN KEY (date_key) REFERENCES dim_date(date_key),
-    UNIQUE (date_key, fund_house)
+    date            TEXT NOT NULL,
+    fund_house      TEXT NOT NULL,
+    aum_lakh_crore  REAL,
+    aum_crore       INTEGER,
+    num_schemes     INTEGER,
+    PRIMARY KEY (date, fund_house),
+    FOREIGN KEY (date) REFERENCES dim_date(date)
 );
+
+CREATE TABLE fact_sip_inflow (
+    month                     TEXT PRIMARY KEY,   -- YYYY-MM
+    sip_inflow_crore          REAL,
+    active_sip_accounts_crore REAL,
+    new_sip_accounts_lakh     REAL,
+    sip_aum_lakh_crore        REAL,
+    yoy_growth_pct            REAL
+);
+
+CREATE TABLE fact_category_inflow (
+    month            TEXT NOT NULL,
+    category         TEXT NOT NULL,
+    net_inflow_crore REAL,
+    PRIMARY KEY (month, category)
+);
+
+CREATE TABLE fact_folio_count (
+    month                TEXT PRIMARY KEY,
+    total_folios_crore   REAL,
+    equity_folios_crore  REAL,
+    debt_folios_crore    REAL,
+    hybrid_folios_crore  REAL,
+    others_folios_crore  REAL
+);
+
+CREATE TABLE fact_portfolio_holdings (
+    amfi_code         INTEGER NOT NULL,
+    stock_symbol      TEXT    NOT NULL,
+    stock_name        TEXT,
+    sector            TEXT,
+    weight_pct        REAL,
+    market_value_cr   REAL,
+    current_price_inr REAL,
+    portfolio_date    TEXT    NOT NULL,
+    PRIMARY KEY (amfi_code, stock_symbol, portfolio_date),
+    FOREIGN KEY (amfi_code)      REFERENCES dim_fund(amfi_code),
+    FOREIGN KEY (portfolio_date) REFERENCES dim_date(date)
+);
+
+CREATE TABLE fact_benchmark (
+    date        TEXT NOT NULL,
+    index_name  TEXT NOT NULL,
+    close_value REAL,
+    PRIMARY KEY (date, index_name),
+    FOREIGN KEY (date) REFERENCES dim_date(date)
+);
+
+-- Helpful indexes for the analytical queries in queries.sql
+CREATE INDEX idx_nav_date        ON fact_nav(date);
+CREATE INDEX idx_tx_state        ON fact_transactions(state);
+CREATE INDEX idx_tx_type         ON fact_transactions(transaction_type);
+CREATE INDEX idx_holdings_sector ON fact_portfolio_holdings(sector);

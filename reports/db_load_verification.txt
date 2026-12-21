@@ -1,0 +1,15 @@
+Day 2 - SQLite load verification
+==================================================================
+dim_fund                   <- fund_master.csv                expected     40 | in DB     40 | PASS
+fact_nav                   <- nav_history.csv                expected 46,000 | in DB 46,000 | PASS
+fact_transactions          <- investor_transactions.csv      expected 32,778 | in DB 32,778 | PASS
+fact_performance           <- scheme_performance.csv         expected     40 | in DB     40 | PASS
+fact_aum                   <- aum_by_fund_house.csv          expected     90 | in DB     90 | PASS
+fact_sip_inflow            <- monthly_sip_inflows.csv        expected     48 | in DB     48 | PASS
+fact_category_inflow       <- category_inflows.csv           expected    144 | in DB    144 | PASS
+fact_folio_count           <- industry_folio_count.csv       expected     21 | in DB     21 | PASS
+fact_portfolio_holdings    <- portfolio_holdings.csv         expected    322 | in DB    322 | PASS
+fact_benchmark             <- benchmark_indices.csv          expected  8,050 | in DB  8,050 | PASS
+dim_date (derived)         <- all date/month columns         expected  1,340 | in DB  1,340 | PASS
+Foreign key violations: 0
+ALL CHECKS PASSED

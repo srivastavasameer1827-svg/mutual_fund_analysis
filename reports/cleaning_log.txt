@@ -1,0 +1,12 @@
+Day 2 cleaning log
+======================================================================
+01_fund_master.csv                     -> fund_master.csv                      40 ->     40 rows
+02_nav_history.csv                     -> nav_history.csv                   46000 ->  46000 rows | NAV forward-filled: 0
+03_aum_by_fund_house.csv               -> aum_by_fund_house.csv                90 ->     90 rows
+04_monthly_sip_inflows.csv             -> monthly_sip_inflows.csv              48 ->     48 rows
+05_category_inflows.csv                -> category_inflows.csv                144 ->    144 rows
+06_industry_folio_count.csv            -> industry_folio_count.csv             21 ->     21 rows
+07_scheme_performance.csv              -> scheme_performance.csv               40 ->     40 rows | flagged rows: 0
+08_investor_transactions.csv           -> investor_transactions.csv         32778 ->  32778 rows | flagged rows: 0
+09_portfolio_holdings.csv              -> portfolio_holdings.csv              322 ->    322 rows
+10_benchmark_indices.csv               -> benchmark_indices.csv              8050 ->   8050 rows
