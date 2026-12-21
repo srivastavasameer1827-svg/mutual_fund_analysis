@@ -1,0 +1,175 @@
+==============================================================================
+DAY 2 - DATABASE LOAD & VERIFICATION REPORT
+==============================================================================
+
+Schema created from sql\schema.sql
+
+Staging loads (SQLAlchemy create_engine + DataFrame.to_sql):
+  01_fund_master.csv               -> stg_fund_master              (40 rows)
+  02_nav_history.csv               -> stg_nav_history              (46,000 rows)
+  03_aum_by_fund_house.csv         -> stg_aum_by_fund_house        (90 rows)
+  04_monthly_sip_inflows.csv       -> stg_monthly_sip_inflows      (48 rows)
+  05_category_inflows.csv          -> stg_category_inflows         (144 rows)
+  06_industry_folio_count.csv      -> stg_industry_folio_count     (21 rows)
+  07_scheme_performance.csv        -> stg_scheme_performance       (40 rows)
+  08_investor_transactions.csv     -> stg_investor_transactions    (32,778 rows)
+  09_portfolio_holdings.csv        -> stg_portfolio_holdings       (322 rows)
+  10_benchmark_indices.csv         -> stg_benchmark_indices        (8,050 rows)
+
+Dimensions loaded: dim_fund=40, dim_date=1,331 (snapshot date 2026-05-29)
+Fact tables loaded: fact_nav, fact_transactions, fact_performance, fact_aum
+
+Row-count verification (source CSV vs SQLite):
+  PASS  01_fund_master.csv               src=     40  stg_fund_master=     40
+  PASS  02_nav_history.csv               src= 46,000  stg_nav_history= 46,000
+  PASS  03_aum_by_fund_house.csv         src=     90  stg_aum_by_fund_house=     90
+  PASS  04_monthly_sip_inflows.csv       src=     48  stg_monthly_sip_inflows=     48
+  PASS  05_category_inflows.csv          src=    144  stg_category_inflows=    144
+  PASS  06_industry_folio_count.csv      src=     21  stg_industry_folio_count=     21
+  PASS  07_scheme_performance.csv        src=     40  stg_scheme_performance=     40
+  PASS  08_investor_transactions.csv     src= 32,778  stg_investor_transactions= 32,778
+  PASS  09_portfolio_holdings.csv        src=    322  stg_portfolio_holdings=    322
+  PASS  10_benchmark_indices.csv         src=  8,050  stg_benchmark_indices=  8,050
+
+Star-schema row counts:
+  PASS  01_fund_master.csv               src=     40  dim_fund=     40
+  PASS  02_nav_history.csv               src= 46,000  fact_nav= 46,000
+  PASS  03_aum_by_fund_house.csv         src=     90  fact_aum=     90
+  PASS  07_scheme_performance.csv        src=     40  fact_performance=     40
+  PASS  08_investor_transactions.csv     src= 32,778  fact_transactions= 32,778
+  INFO  dim_date                                  dim_date=  1,331
+
+Foreign-key integrity: 0 violation(s)
+
+==============================================================================
+ANALYTICAL QUERY RESULTS
+==============================================================================
+
+QUERY 1: Top 5 funds by AUM (scheme level, from fact_performance)  (5 rows)
+                                          scheme_name        fund_house category    plan  aum_crore
+Mirae Asset Emerging Bluechip Fund - Regular - Growth    Mirae Asset MF   Equity Regular      49046
+        Kotak Emerging Equity Fund - Regular - Growth Kotak Mahindra MF   Equity Regular      47469
+       Nippon India Small Cap Fund - Regular - Growth   Nippon India MF   Equity Regular      43630
+           DSP Top 100 Equity Fund - Regular - Growth   DSP Mutual Fund   Equity Regular      41828
+                  UTI Mid Cap Fund - Regular - Growth   UTI Mutual Fund   Equity Regular      41728
+
+QUERY 2: Average NAV per month across all funds  (53 rows)
+year_month  avg_nav  nav_observations
+   2022-01 207.0614               840
+   2022-02 207.7178               800
+   2022-03 209.6926               920
+   2022-04 211.8335               840
+   2022-05 212.7315               880
+   2022-06 213.8609               880
+   2022-07 213.9561               840
+   2022-08 215.6840               920
+   2022-09 218.4943               880
+   2022-10 219.5296               840
+
+QUERY 3: SIP YoY growth (monthly industry SIP inflow, latest 12 reported months)  (12 rows)
+  month  sip_inflow_crore  active_sip_accounts_crore  yoy_growth_pct
+2025-12             31002                       9.35           17.17
+2025-11             30200                       9.20           19.27
+2025-10             29529                       9.10           16.61
+2025-09             29361                       9.00           19.80
+2025-08             28265                       8.85           20.04
+2025-07             28464                       8.75           22.00
+2025-06             27274                       8.62           28.28
+2025-05             26688                       8.50           25.52
+2025-04             26632                       8.38           30.73
+2025-03             25926                       8.11           27.27
+
+QUERY 4: Transactions by state (count and total value in crore)  (12 rows)
+         state  transactions  total_value_crore
+        Punjab          2965              31.58
+    Tamil Nadu          2806              31.52
+Madhya Pradesh          2931              30.83
+     Rajasthan          2577              29.86
+       Gujarat          2780              29.84
+   West Bengal          2748              29.72
+     Telangana          2718              29.02
+         Delhi          2677              28.96
+ Uttar Pradesh          2695              28.54
+       Haryana          2736              27.96
+
+QUERY 5: Funds with expense ratio below 1%  (14 rows)
+ amfi_code                                          scheme_name          fund_house category    plan  expense_ratio_pct
+    118636 Nippon India Gilt Securities Fund - Regular - Growth     Nippon India MF     Debt Regular               0.55
+    100025         HDFC Short Term Debt Fund - Regular - Growth    HDFC Mutual Fund     Debt Regular               0.56
+    120844                 Kotak Liquid Fund - Regular - Growth   Kotak Mahindra MF     Debt Regular               0.60
+    119552             SBI Bluechip Fund - Direct Plan - Growth     SBI Mutual Fund   Equity  Direct               0.66
+    119599            SBI Small Cap Fund - Direct Plan - Growth     SBI Mutual Fund   Equity  Direct               0.72
+    118633        Nippon India Large Cap Fund - Direct - Growth     Nippon India MF   Equity  Direct               0.72
+    120507             ICICI Pru Liquid Fund - Regular - Growth ICICI Prudential MF     Debt Regular               0.74
+    119093                 Axis Bluechip Fund - Direct - Growth    Axis Mutual Fund   Equity  Direct               0.75
+    119120         SBI Magnum Gilt Fund - Regular Plan - Growth     SBI Mutual Fund     Debt Regular               0.77
+    125498    HDFC Mid-Cap Opportunities Fund - Direct - Growth    HDFC Mutual Fund   Equity  Direct               0.78
+
+QUERY 6: Top 10 fund houses by total AUM at the latest reporting date  (10 rows)
+              fund_house  aum_crore  aum_lakh_crore  num_schemes
+         SBI Mutual Fund    1250000           12.50          186
+     ICICI Prudential MF    1074000           10.74          216
+        HDFC Mutual Fund     930000            9.30          195
+         Nippon India MF     700000            7.00          177
+       Kotak Mahindra MF     580000            5.80          168
+Aditya Birla Sun Life MF     460000            4.60          199
+         UTI Mutual Fund     410000            4.10          142
+        Axis Mutual Fund     350000            3.50           95
+          Mirae Asset MF     290000            2.90           56
+         DSP Mutual Fund     230000            2.30           88
+
+QUERY 7: Monthly transaction mix by type (SIP vs Lumpsum vs Redemption)  (51 rows)
+year_month transaction_type  transactions  value_crore
+   2024-01          Lumpsum           492        12.55
+   2024-01       Redemption           311         7.95
+   2024-01              SIP          1146         1.26
+   2024-02          Lumpsum           439        11.14
+   2024-02       Redemption           268         6.99
+   2024-02              SIP          1154         1.26
+   2024-03          Lumpsum           498        12.48
+   2024-03       Redemption           299         7.66
+   2024-03              SIP          1177         1.21
+   2024-04          Lumpsum           484        12.75
+
+QUERY 8: Top 10 funds by alpha (risk-adjusted outperformance)  (10 rows)
+                                  scheme_name category  alpha  return_1yr_pct  sharpe_ratio
+ HDFC Short Term Debt Fund - Regular - Growth     Debt   1.98            6.83          1.84
+Kotak Emerging Equity Fund - Regular - Growth   Equity   1.91           17.12          0.96
+     ICICI Pru Liquid Fund - Regular - Growth     Debt   1.85            8.89          7.68
+       Kotak Flexicap Fund - Regular - Growth   Equity   1.85           15.74          0.98
+       ABSL Small Cap Fund - Regular - Growth   Equity   1.84           24.93          0.90
+   DSP Top 100 Equity Fund - Regular - Growth   Equity   1.82           11.96          0.92
+               Nippon India ETF Nifty 50 BeES   Equity   1.80           10.14          0.91
+        UTI Flexi Cap Fund - Regular - Growth   Equity   1.79           17.43          0.96
+     SBI Bluechip Fund - Direct Plan - Growth   Equity   1.78           15.25          0.81
+Nippon India Large Cap Fund - Direct - Growth   Equity   1.70           14.42          0.88
+
+QUERY 9: NAV growth from first to last observation for each fund (top 10)  (10 rows)
+                                       scheme_name  first_nav  last_nav  nav_change_pct
+          ICICI Pru Midcap Fund - Regular - Growth   135.8720  473.7640          248.68
+        SBI Small Cap Fund - Regular Plan - Growth    89.8738  309.2050          244.04
+             DSP Small Cap Fund - Regular - Growth    81.6814  279.7511          242.49
+     Mirae Asset Tax Saver Fund - Regular - Growth    28.8620   97.7435          238.66
+     Mirae Asset Large Cap Fund - Regular - Growth    70.2514  230.2708          227.78
+            Kotak Flexicap Fund - Regular - Growth    49.9131  163.2397          227.05
+HDFC Mid-Cap Opportunities Fund - Regular - Growth   107.3758  342.0072          218.51
+                DSP Midcap Fund - Regular - Growth    78.4622  245.3651          212.72
+               Axis Midcap Fund - Regular - Growth    68.3023  203.8581          198.46
+         SBI Bluechip Fund - Regular Plan - Growth    54.3856  149.3216          174.56
+
+QUERY 10: Average 1-year return by category (fund-performance view)  (12 rows)
+       category  funds  avg_1yr_return_pct  avg_expense_ratio_pct
+      Small Cap      6               22.26                   1.35
+          Value      1               16.67                   1.41
+      Flexi Cap      2               16.59                   1.54
+        Mid Cap      7               15.98                   1.37
+Large & Mid Cap      1               14.91                   1.52
+          Index      1               13.76                   1.57
+      Large Cap     14               13.72                   1.26
+           ELSS      1               11.16                   1.60
+      Index/ETF      1               10.14                   0.89
+ Short Duration      1                6.83                   0.56
+
+==============================================================================
+Verification: ALL CHECKS PASSED
+Database written to: C:\Users\samee\OneDrive\Desktop\mutual_fund_analysis\data\bluestock_mf.db

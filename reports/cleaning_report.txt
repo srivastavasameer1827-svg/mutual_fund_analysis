@@ -1,0 +1,47 @@
+==============================================================================
+DAY 2 - DATA CLEANING REPORT
+==============================================================================
+
+01_fund_master.csv: 40 rows x 15 columns (source)
+  -> written to data/processed/fund_master.csv (40 rows x 15 columns)
+
+02_nav_history.csv: 46,000 rows x 3 columns (source)
+  [02_nav_history.csv] NAV-specific cleaning
+    forward-filled 0 missing NAV value(s) (no calendar rows added, so row count is preserved)
+  -> written to data/processed/nav_history.csv (46,000 rows x 3 columns)
+
+03_aum_by_fund_house.csv: 90 rows x 5 columns (source)
+  -> written to data/processed/aum_by_fund_house.csv (90 rows x 5 columns)
+
+04_monthly_sip_inflows.csv: 48 rows x 6 columns (source)
+  -> written to data/processed/monthly_sip_inflows.csv (48 rows x 6 columns)
+
+05_category_inflows.csv: 144 rows x 3 columns (source)
+  -> written to data/processed/category_inflows.csv (144 rows x 3 columns)
+
+06_industry_folio_count.csv: 21 rows x 6 columns (source)
+  -> written to data/processed/industry_folio_count.csv (21 rows x 6 columns)
+
+07_scheme_performance.csv: 40 rows x 19 columns (source)
+  [07_scheme_performance.csv] performance-specific cleaning
+    numeric validation complete across 10 return/risk columns (0 value(s) coerced)
+    anomaly rules applied: 0 row(s) flagged
+    expense_ratio range check [0.1%, 2.5%]: observed 0.55% - 1.64%
+  -> written to data/processed/scheme_performance.csv (40 rows x 21 columns)
+
+08_investor_transactions.csv: 32,778 rows x 13 columns (source)
+  [08_investor_transactions.csv] transaction-specific cleaning
+    standardised transaction_type: 0 value(s) normalised to ['Lumpsum', 'Redemption', 'SIP']
+    amount_inr > 0 validated for all rows
+    transaction_date converted to ISO format (YYYY-MM-DD)
+    KYC enum check: allowed=['Not Verified', 'Pending', 'Rejected', 'Verified'], invalid/mapped-to-Unknown=0
+  -> written to data/processed/investor_transactions.csv (32,778 rows x 13 columns)
+
+09_portfolio_holdings.csv: 322 rows x 8 columns (source)
+  -> written to data/processed/portfolio_holdings.csv (322 rows x 8 columns)
+
+10_benchmark_indices.csv: 8,050 rows x 3 columns (source)
+  -> written to data/processed/benchmark_indices.csv (8,050 rows x 3 columns)
+
+==============================================================================
+Cleaning complete. 10 cleaned CSVs written to data/processed/.
